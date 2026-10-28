@@ -141,23 +141,42 @@
            (get-in main/default-metrics [:update-file-lagged ::mdef/type]))))
 
 (t/deftest soft-schema-failure-is-counted-with-the-failing-schema-key
+  ;; The touched check reports the error a save introduces, and the whole
+  ;; file's stored errors are left to file-gc.
   (let [metrics (metrics)
         cfg     (validation-cfg metrics)
-        file    (broken-schema-file)
-        page-id (first (:pages (:data file)))
+        broken  (broken-schema-file)
+        page-id (first (:pages (:data broken)))
+        shape   (val (first (get-in broken [:data :pages-index page-id :objects])))
         before  (counter metrics "penpot_rpc_update_file_soft_failure_total"
-                         ["check" "reason"] ["schema" "type"])]
+                         ["check" "reason"] ["touched" "type"])]
     (binding [cf/flags #{:soft-file-schema-validation}
               pmap/*tracked* (pmap/create-tracked)]
-      ;; The schema check reads the pages the changes name.
       (@#'files-update/process-changes-and-validate
-       cfg file
-       [{:type :reg-objects :page-id page-id :shapes []}]
+       cfg broken
+       [{:type :add-page
+         :page {:id (uuid/next) :name "Added"
+                :objects {(:id shape) shape}}}]
        nil nil))
 
     (t/is (= (inc before)
              (counter metrics "penpot_rpc_update_file_soft_failure_total"
-                      ["check" "reason"] ["schema" "type"])))))
+                      ["check" "reason"] ["touched" "type"])))))
+
+(t/deftest a-stored-schema-error-is-not-reported-by-a-save-that-leaves-it-alone
+  (let [metrics (metrics)
+        cfg     (validation-cfg metrics)
+        before  (counter metrics "penpot_rpc_update_file_soft_failure_total"
+                         ["check" "reason"] ["schema" "type"])]
+    (binding [cf/flags #{:soft-file-schema-validation}
+              pmap/*tracked* (pmap/create-tracked)]
+      (@#'files-update/process-changes-and-validate
+       cfg (broken-schema-file) [] nil nil))
+
+    (t/is (= before
+             (counter metrics "penpot_rpc_update_file_soft_failure_total"
+                      ["check" "reason"] ["schema" "type"]))
+          "a save that touches nothing reports nothing")))
 
 (t/deftest soft-referential-failure-is-counted-with-the-reported-code
   (let [metrics (metrics)

@@ -13,6 +13,7 @@
    [app.common.files.changes :as cpc]
    [app.common.files.migrations :as fmg]
    [app.common.files.repair :as cfr]
+   [app.common.files.schema-check :as sc]
    [app.common.files.validate :as val]
    [app.common.logging :as l]
    [app.common.schema :as sm]
@@ -570,7 +571,7 @@
           need-migration?
           (fmg/migrate-file libs))]
 
-    (apply update-fn cfg file args)))
+    (apply update-fn (assoc cfg ::migrated? need-migration?) file args)))
 
 (defn- deepest-explain-error
   "The entry of a malli explain whose `:path` is the longest, or nil."
@@ -598,21 +599,153 @@
     (if (contains? val/error-codes code) code :unknown)))
 
 (defn- soft-validate-file-schema!
-  [cfg file changes]
+  "The whole-document soft schema check, used when the save also migrates
+  the file: no touched set describes a migration."
+  [cfg file]
   (try
-    (val/validate-file-schema-affected! file changes)
+    (val/validate-file-schema! file)
     (catch Throwable cause
       (let [error (deepest-explain-error cause)]
         (record-metric! cfg {:id :update-file-soft-failure
                              :labels ["schema" (schema-failure-reason error)]
                              :inc 1})
         (l/error :hint "file schema validation error"
+                 :check "schema"
                  :file-id (str (:id file))
                  :incoming-revn (::incoming-revn cfg)
                  :stored-revn (::stored-revn cfg)
                  :code (refusal-code cause)
                  ;; Schema path and instance path of the deepest explain
                  ;; entry: keywords, ids, and indices only.
+                 :path (some-> error :path vec)
+                 :in (some-> error :in vec)
+                 :cause cause)))))
+
+;; --- TOUCHED SCHEMA CHECK
+;;
+;; The soft schema check used to read the whole document on every save,
+;; 443 ms at the mean save in production, three quarters of it decoding
+;; shapes the save did not touch. What a save must prove is narrower: that
+;; it introduced no schema error. Two sources name the entities that
+;; answer that, and neither reads a shape nobody changed.
+
+(defn- realize-value
+  "The value a pointer map stands for. Plain values pass through."
+  [value]
+  (if (pmap/pointer-map? value) @value value))
+
+(defn- change-shape-ids
+  "The shapes a change writes without the fold's own `validate-shape`.
+
+  The fold checks every shape it adds, modifies, or moves. It writes the
+  parent of a `:reorder-children`, the shape a `:fix-obj` rewrites, and
+  the parents a `:mov-objects` takes a shape out of by other code paths,
+  and those reach no check."
+  [before {:keys [type id page-id component-id parent-id shapes]}]
+  (case type
+    :reorder-children (when parent-id [parent-id])
+    :fix-obj          (when id [id])
+    :mov-objects      (let [objects (if page-id
+                                      (get-in before [:pages-index page-id :objects])
+                                      (get-in before [:components component-id :objects]))]
+                        (into (if parent-id [parent-id] [])
+                              (map #(get-in objects [% :parent-id]))
+                              shapes))
+    nil))
+
+(defn- touched-shapes
+  "The shapes the change vector names as unchecked, by page. Shapes of a
+  component container are not listed: no schema check reads them, because
+  a container's `:objects` schema admits any map."
+  [before changes]
+  (reduce
+   (fn [acc {:keys [page-id] :as change}]
+     (if-let [ids (seq (keep identity (change-shape-ids before change)))]
+       (if (some? page-id)
+         (update acc page-id (fnil into #{}) ids)
+         acc)
+       acc))
+   {}
+   changes))
+
+(defn- touched-pages
+  "The pages whose value changed outside their objects, with the shapes
+  the vector named for them.
+
+  An unchanged entity keeps its identity across a fold on persistent data
+  structures, so comparing the two documents entry by entry finds exactly
+  the pages the fold replaced, cascades included. The objects of a page
+  are not compared: under `fdata/objects-map` that reads every shape of
+  it, which is the cost this check exists to avoid."
+  [before after shapes]
+  (let [before-pages (:pages-index before)]
+    (reduce-kv
+     (fn [acc page-id page]
+       (let [before-page (get before-pages page-id)
+             shape-ids   (get shapes page-id)]
+         (cond
+           ;; A page that arrived in this save, whole from a `:page` value
+           ;; or empty, was not read before: check all of it.
+           (nil? before-page)
+           (assoc acc page-id {:meta true :whole true :shapes shape-ids})
+
+           (identical? page before-page)
+           (if (seq shape-ids) (assoc acc page-id {:shapes shape-ids}) acc)
+
+           (= (dissoc (realize-value page) :objects)
+              (dissoc (realize-value before-page) :objects))
+           (if (seq shape-ids) (assoc acc page-id {:shapes shape-ids}) acc)
+
+           :else
+           (assoc acc page-id (cond-> {:meta true}
+                                (seq shape-ids) (assoc :shapes shape-ids))))))
+     {}
+     (:pages-index after))))
+
+(defn- touched-components
+  [before after]
+  (let [before-components (:components before)
+        after-components  (:components after)]
+    (if (identical? before-components after-components)
+      #{}
+      (let [before-components (realize-value before-components)
+            after-components  (realize-value after-components)]
+        (into #{}
+              (remove #(identical? (get before-components %)
+                                   (get after-components %)))
+              (into (set (keys before-components)) (keys after-components)))))))
+
+(defn- touched-root
+  [before after]
+  (into #{}
+        (remove #(identical? (get before %) (get after %)))
+        (disj (into (set (keys before)) (keys after)) :pages-index :components)))
+
+(defn- touched-set
+  "The entities the fold changed between `before` and `after`."
+  [before changes after]
+  (let [shapes (touched-shapes before changes)]
+    {:pages      (touched-pages before after shapes)
+     :components (touched-components before after)
+     :root       (touched-root before after)}))
+
+(defn- soft-validate-touched-schema!
+  [cfg before file changes]
+  (try
+    (sc/check! (:data file)
+               (touched-set before changes (:data file))
+               realize-value)
+    (catch Throwable cause
+      (let [error (deepest-explain-error cause)]
+        (record-metric! cfg {:id :update-file-soft-failure
+                             :labels ["touched" (schema-failure-reason error)]
+                             :inc 1})
+        (l/error :hint "file schema validation error"
+                 :check "touched"
+                 :file-id (str (:id file))
+                 :incoming-revn (::incoming-revn cfg)
+                 :stored-revn (::stored-revn cfg)
+                 :code (refusal-code cause)
                  :path (some-> error :path vec)
                  :in (some-> error :in vec)
                  :cause cause)))))
@@ -656,8 +789,8 @@
 
 (defn- validate-file
   "Validates the entities `changes` affect and the schema of the data they
-  modify."
-  [cfg file libs changes skip-validate]
+  modify. `before` is the document before the fold."
+  [cfg before file libs changes skip-validate]
   (binding [pmap/*tracked* nil]
     (when (contains? cf/flags :soft-file-validation)
       (with-validation-timing cfg :soft-validate-affected-ms "soft-validate-affected"
@@ -665,7 +798,11 @@
 
     (when (contains? cf/flags :soft-file-schema-validation)
       (with-validation-timing cfg :soft-validate-schema-ms "soft-validate-schema"
-        (soft-validate-file-schema! cfg file changes)))
+        ;; No touched set describes a migration: every entity of the
+        ;; file may have changed, so the whole document is checked.
+        (if (::migrated? cfg)
+          (soft-validate-file-schema! cfg file)
+          (soft-validate-touched-schema! cfg before file changes))))
 
     (when (and (contains? cf/flags :file-validation)
                (not skip-validate))
@@ -718,12 +855,16 @@
   [cfg file libs changes skip-validate]
   (when (contains? cf/flags :debug-save-faults)
     (some-> (get-debug-fault changes) (raise-debug-fault)))
-  (let [file (with-validation-timing cfg :process-changes-ms "process-changes"
+  (let [;; The document before the fold. Unchanged entities keep their
+        ;; identity across it, which is what the touched set is read from.
+        before (:data file)
+
+        file (with-validation-timing cfg :process-changes-ms "process-changes"
                (update file :data (fn [data]
                                     (-> data
                                         (cpc/process-changes changes)
                                         (d/without-nils)))))]
-    (validate-file cfg file libs changes skip-validate)
+    (validate-file cfg before file libs changes skip-validate)
     file))
 
 (defn- decode-objects
