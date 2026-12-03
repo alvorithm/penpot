@@ -1419,39 +1419,64 @@
       AND t.id = ?
       AND f.id = ANY(?::uuid[])")
 
+;; A restore clears exactly the dates the trash wrote. The cascade of
+;; `app.tasks.delete-object` dates the rows of a file with the file's own
+;; deletion date and leaves every other date alone, so the rows to bring
+;; back are the ones whose date equals the file's. Every other date stays:
+;; the expiry a revision or a system snapshot is born with, the date of a
+;; version the user deleted, and the mark file-gc leaves on unused media,
+;; thumbnails and fragments. Clearing one of those would keep the row for
+;; ever, because the collector only looks at rows that carry a date.
+;;
+;; Each statement joins on the file to read its deletion date, so the file
+;; itself is restored last. The filter by file stays on the row's own
+;; `file_id`, the access path each statement had before the join.
+
+(def ^:private sql:restore-file-media-objects
+  "UPDATE file_media_object AS o
+      SET deleted_at = null
+     FROM file AS f
+    WHERE o.file_id = ANY(?::uuid[])
+      AND f.id = o.file_id
+      AND o.deleted_at = f.deleted_at")
+
+(def ^:private sql:restore-file-changes
+  ;; Every write moves `updated_at`: the delta passes copy the rows whose
+  ;; `updated_at` changed, so a restore that left it stale could be missed.
+  "UPDATE file_change AS c
+      SET deleted_at = null, updated_at = now()
+     FROM file AS f
+    WHERE c.file_id = ANY(?::uuid[])
+      AND f.id = c.file_id
+      AND c.deleted_at = f.deleted_at")
+
+(def ^:private sql:restore-file-data
+  "UPDATE file_data AS d
+      SET deleted_at = null
+     FROM file AS f
+    WHERE d.file_id = ANY(?::uuid[])
+      AND f.id = d.file_id
+      AND d.deleted_at = f.deleted_at")
+
+(def ^:private sql:restore-file-thumbnails
+  "UPDATE file_thumbnail AS t
+      SET deleted_at = null
+     FROM file AS f
+    WHERE t.file_id = ANY(?::uuid[])
+      AND f.id = t.file_id
+      AND t.deleted_at = f.deleted_at")
+
+(def ^:private sql:restore-file-tagged-object-thumbnails
+  "UPDATE file_tagged_object_thumbnail AS t
+      SET deleted_at = null
+     FROM file AS f
+    WHERE t.file_id = ANY(?::uuid[])
+      AND f.id = t.file_id
+      AND t.deleted_at = f.deleted_at")
+
 (def ^:private sql:restore-files
   "UPDATE file SET deleted_at = null, has_media_trimmed = false
     WHERE id = ANY(?::uuid[])")
-
-(def ^:private sql:restore-file-media-objects
-  "UPDATE file_media_object SET deleted_at = null
-    WHERE file_id = ANY(?::uuid[])")
-
-(def ^:private sql:restore-file-changes
-  ;; Only durable history comes back: a snapshot, the rows that carry `label`.
-  ;; Everything else is deliberately left alone. Revisions are born already
-  ;; scheduled for deletion one hour later, and the collector only looks at
-  ;; rows that carry a date, so unmarking one here would keep it in the table
-  ;; for ever. Rows that still carry a legacy payload without a label are
-  ;; garbage that no read path reaches; 0157-migrate-legacy-file-data deletes
-  ;; them, so they must keep their date and go with the collector.
-  ;; Every write moves `updated_at`: the delta passes copy the rows whose
-  ;; `updated_at` changed, so a restore that left it stale could be missed.
-  "UPDATE file_change SET deleted_at = null, updated_at = now()
-    WHERE file_id = ANY(?::uuid[])
-      AND label IS NOT NULL")
-
-(def ^:private sql:restore-file-data
-  "UPDATE file_data SET deleted_at = null
-    WHERE file_id = ANY(?::uuid[])")
-
-(def ^:private sql:restore-file-thumbnails
-  "UPDATE file_thumbnail SET deleted_at = null
-    WHERE file_id = ANY(?::uuid[])")
-
-(def ^:private sql:restore-file-tagged-object-thumbnails
-  "UPDATE file_tagged_object_thumbnail SET deleted_at = null
-    WHERE file_id = ANY(?::uuid[])")
 
 (def ^:private sql:restore-storage-objects
   ;; Collect referenced storage ids first (UUID set), then join by PK.
@@ -1498,12 +1523,12 @@
 (defn- restore-files
   [conn file-ids]
   (let [file-ids (db/create-array conn "uuid" file-ids)]
-    (db/exec-one! conn [sql:restore-files file-ids])
     (db/exec-one! conn [sql:restore-file-media-objects file-ids])
     (db/exec-one! conn [sql:restore-file-changes file-ids])
     (db/exec-one! conn [sql:restore-file-data file-ids])
     (db/exec-one! conn [sql:restore-file-thumbnails file-ids])
     (db/exec-one! conn [sql:restore-file-tagged-object-thumbnails file-ids])
+    (db/exec-one! conn [sql:restore-files file-ids])
 
     ;; NOTE: the storage objects referenced by the rows we just brought back
     ;; must stop being marked for deletion. The storage GC cannot delete an

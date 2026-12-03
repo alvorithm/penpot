@@ -61,11 +61,14 @@
         thumb-id  (:id (put-object! "file-object-thumbnail"))
         bystander (:id (put-object! "file-object-thumbnail"))
         mobject   (th/create-file-media-object* {:file-id (:id file)
-                                                 :media-id media-id})]
+                                                 :media-id media-id})
+        trash-at  (ct/in-past {:days 1})]
 
+    ;; The file is in the trash, and the media object carries its date.
+    (th/db-update! :file {:deleted-at trash-at} {:id (:id file)})
     (th/db-update! :file-media-object
                    {:thumbnail-id thumb-id
-                    :deleted-at (ct/in-past {:days 1})}
+                    :deleted-at trash-at}
                    {:id (:id mobject)})
 
     (t/testing "the fixture reproduces the anomaly"
@@ -91,18 +94,19 @@
         file     (th/create-file* 1 {:profile-id (:id profile)
                                      :project-id (:default-project-id profile)})
         data-id  (uuid/next)
+        trash-at (ct/in-past {:days 1})
         ;; the row points at its object through `storage_object_id`; the
         ;; metadata ids are informational for diagnostics
         sobject  (:id (put-object! "file-data" {:file-id (:id file)
                                                 :id data-id}))]
 
-    (th/db-update! :file {:deleted-at (ct/in-past {:days 1})} {:id (:id file)})
+    (th/db-update! :file {:deleted-at trash-at} {:id (:id file)})
     (th/db-insert! :file-data
                    {:file-id (:id file)
                     :id data-id
                     :type "main"
                     :backend "fs"
-                    :deleted-at (ct/in-past {:days 1})
+                    :deleted-at trash-at
                     :storage-object-id sobject})
     (mark-object! sobject)
 
@@ -141,12 +145,14 @@
                                     :project-id (:default-project-id profile)})
 
         stale-at #inst "2020-01-01T00:00:00.000Z"
+        trash-at (ct/in-past {:days 1})
 
+        _       (th/db-update! :file {:deleted-at trash-at} {:id (:id file)})
         _       (th/db-insert! :file-change
                                {:file-id (:id file)
                                 :label "v1"
                                 :kind fchanges/snapshot-kind
-                                :deleted-at (ct/in-past {:days 1})
+                                :deleted-at trash-at
                                 :updated-at stale-at})]
 
     (restore-file! (:id file))

@@ -72,11 +72,53 @@
               {:id id :file-id file-id :type "snapshot"}
               {::db/return-keys false}))
 
+(def ^:private sql:mark-file-changes
+  ;; Every write moves `updated_at`: the delta passes of the partition
+  ;; runbook copy the rows whose `updated_at` changed.
+  "UPDATE file_change
+      SET deleted_at = ?, updated_at = ?
+    WHERE file_id = ?
+      AND (deleted_at IS NULL
+           OR deleted_at = ?::timestamptz
+           OR deleted_at > ?)")
+
+(def ^:private sql:mark-file-data
+  "UPDATE file_data
+      SET deleted_at = ?
+    WHERE file_id = ?
+      AND (deleted_at IS NULL
+           OR deleted_at = ?::timestamptz
+           OR deleted_at > ?)")
+
+(def ^:private sql:mark-file-media-objects
+  "UPDATE file_media_object
+      SET deleted_at = ?
+    WHERE file_id = ?
+      AND (deleted_at IS NULL
+           OR deleted_at = ?::timestamptz
+           OR deleted_at > ?)")
+
+(def ^:private sql:mark-file-thumbnails
+  "UPDATE file_thumbnail
+      SET deleted_at = ?
+    WHERE file_id = ?
+      AND (deleted_at IS NULL
+           OR deleted_at = ?::timestamptz
+           OR deleted_at > ?)")
+
+(def ^:private sql:mark-file-tagged-object-thumbnails
+  "UPDATE file_tagged_object_thumbnail
+      SET deleted_at = ?
+    WHERE file_id = ?
+      AND (deleted_at IS NULL
+           OR deleted_at = ?::timestamptz
+           OR deleted_at > ?)")
+
 (defmethod delete-object :file
   [{:keys [::db/conn] :as cfg} {:keys [id deleted-at file-ids]}]
   (when-let [file (db/get* conn :file {:id id}
                            {::db/remove-deleted false
-                            ::sql/columns [:id :is-shared]})]
+                            ::sql/columns [:id :is-shared :deleted-at]})]
 
     (l/trc :obj "file" :id (str id)
            :deleted-at (ct/format-inst deleted-at))
@@ -128,39 +170,28 @@
               (finally
                 (db/release! conn sp)))))))
 
-    ;; Mark file change to be deleted, but only the rows that do not carry a
-    ;; date yet. A revision is born already scheduled for deletion one hour
-    ;; later, and rewriting its date here would push it out to the trash
-    ;; lifetime; the collector would still take it, just much later than it
-    ;; should.
-    (db/update! conn :file-change
-                {:deleted-at deleted-at
-                 :updated-at (ct/now)}
-                {:file-id id :deleted-at nil}
-                {::db/return-keys false})
-
-    ;; Mark file data fragment to be deleted
-    (db/update! conn :file-data
-                {:deleted-at deleted-at}
-                {:file-id id}
-                {::db/return-keys false})
-
-    ;; Mark file media objects to be deleted
-    (db/update! conn :file-media-object
-                {:deleted-at deleted-at}
-                {:file-id id}
-                {::db/return-keys false})
-
-    ;; Mark thumbnails to be deleted
-    (db/update! conn :file-thumbnail
-                {:deleted-at deleted-at}
-                {:file-id id}
-                {::db/return-keys false})
-
-    (db/update! conn :file-tagged-object-thumbnail
-                {:deleted-at deleted-at}
-                {:file-id id}
-                {::db/return-keys false})
+    ;; Date the rows of the file, but only the ones the trash owns. A
+    ;; restore clears exactly the dates that equal the file's own, so
+    ;; every date written here equals it, and a date somebody else wrote
+    ;; stays: the expiry a revision or a system snapshot is born with,
+    ;; the date of a version the user deleted, and the mark file-gc
+    ;; leaves on unused media, thumbnails and fragments. Rewriting one of
+    ;; those would push it out to the trash lifetime, and the restore
+    ;; would then clear it and keep the row for ever.
+    ;;
+    ;; Three kinds of row take the date:
+    ;; - a row without a date;
+    ;; - a row that carries the date this file had until now: the file
+    ;;   was already in the trash when its project or team was deleted,
+    ;;   and its rows follow it to the new date;
+    ;; - a row dated later than the file: the collector cannot delete a
+    ;;   file while one of its rows remains, so no row outlives it.
+    (let [previous (:deleted-at file)]
+      (db/exec-one! conn [sql:mark-file-changes deleted-at (ct/now) id previous deleted-at])
+      (db/exec-one! conn [sql:mark-file-data deleted-at id previous deleted-at])
+      (db/exec-one! conn [sql:mark-file-media-objects deleted-at id previous deleted-at])
+      (db/exec-one! conn [sql:mark-file-thumbnails deleted-at id previous deleted-at])
+      (db/exec-one! conn [sql:mark-file-tagged-object-thumbnails deleted-at id previous deleted-at]))
 
     (record :files id)))
 

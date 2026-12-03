@@ -108,9 +108,14 @@
                                               :label      "a snapshot"
                                               :deleted-at trash-at})
 
-          legacy-id   (insert-change file-id {:created-at old-at
-                                              :data       (blob/encode {:legacy true})
+          ;; A row without a label that had no date when the trash took the
+          ;; file, which is what a retained revision is.
+          undated-id  (insert-change file-id {:created-at old-at
+                                              :changes    (blob/encode {:foo "bar"})
                                               :deleted-at trash-at})]
+
+      ;; The file is in the trash, and the two rows above carry its date.
+      (th/db-update! :file {:deleted-at trash-at} {:id file-id})
 
       (restore-file file-id)
 
@@ -120,8 +125,8 @@
       (t/testing "the snapshot comes back"
         (t/is (nil? (:deleted-at (find-change snapshot-id)))))
 
-      (t/testing "the legacy payload row keeps its date"
-        (t/is (= trash-at (:deleted-at (find-change legacy-id))))))))
+      (t/testing "the row without a label that the trash dated comes back too"
+        (t/is (nil? (:deleted-at (find-change undated-id))))))))
 
 (t/deftest deleting-a-file-does-not-push-the-revision-schedule-out
   (binding [ct/*clock* (ct/fixed-clock test-now)]

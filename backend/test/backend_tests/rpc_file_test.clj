@@ -24,6 +24,8 @@
    [app.db :as db]
    [app.db.sql :as sql]
    [app.features.fdata :as fdata]
+   [app.features.file-changes :as fchanges]
+   [app.features.file-snapshots :as fsnap]
    [app.http :as http]
    [app.jobs :as-alias jobs]
    [app.loggers.audit :as audit]
@@ -31,6 +33,7 @@
    [app.rpc :as-alias rpc]
    [app.rpc.commands.files :as files]
    [app.storage :as sto]
+   [app.util.blob :as blob]
    [app.util.pointer-map :as pmap]
    [backend-tests.helpers :as th]
    [clojure.test :as t]
@@ -2854,6 +2857,280 @@
           (t/is (= 1 (count rows)))
           (t/is (= (:created-at row1) #penpot/inst "2025-10-31T00:00:00Z"))
           (t/is (nil? (:deleted-at row1))))))))
+
+;; --- Trash and restore: the dates of the rows of a file
+;;
+;; The trash dates the rows of a file with the file's own deletion date, and a
+;; restore clears exactly those dates. A date somebody else wrote survives
+;; both: the expiry of a revision or of a system snapshot, the date of a
+;; version the user deleted, and the mark file-gc leaves on unused rows.
+
+(defn- trash-file
+  "Deletes the file through the RPC and runs its cascade."
+  [profile file-id]
+  (let [out (th/command! {::th/type :delete-file
+                          ::rpc/profile-id (:id profile)
+                          :id file-id})]
+    (t/is (nil? (:error out)))
+    (th/run-pending-jobs)))
+
+(defn- restore-trashed-file
+  [profile file-id]
+  (let [out (th/command! {::th/type :restore-deleted-team-files
+                          ::rpc/profile-id (:id profile)
+                          :team-id (:default-team-id profile)
+                          :ids #{file-id}})]
+    (t/is (nil? (:error out)))
+    (th/consume-sse (:result out))))
+
+(defn- create-version
+  "Saves a version of the file as the user does; returns its id."
+  [profile file-id label]
+  (let [out (th/command! {::th/type :create-file-snapshot
+                          ::rpc/profile-id (:id profile)
+                          :file-id file-id
+                          :label label})]
+    (t/is (nil? (:error out)))
+    (:id (:result out))))
+
+(defn- insert-revision
+  "Inserts a revision row as `update-file` writes it, with the given deletion
+  date; returns its id."
+  [file-id deleted-at]
+  (let [id  (uuid/next)
+        now (ct/now)]
+    (th/db-insert! :file-change
+                   {:id         id
+                    :file-id    file-id
+                    :kind       fchanges/revision-kind
+                    :created-at now
+                    :updated-at now
+                    :deleted-at deleted-at
+                    :revn       1
+                    :version    0
+                    :changes    (blob/encode [])}
+                   {::db/return-keys false})
+    id))
+
+(defn- get-deleted-at
+  [table params]
+  (:deleted-at (th/db-get table params {::db/remove-deleted false})))
+
+(defn- put-storage-object
+  [bucket]
+  (:id (sto/put-object! (::sto/storage th/*system*)
+                        {::sto/content (sto/content "sobject")
+                         :content-type "text/plain"
+                         :bucket bucket})))
+
+(t/deftest restoring-a-file-keeps-the-dates-the-trash-did-not-write
+  (let [profile     (th/create-profile* 1 {:is-active true})
+        file        (th/create-file* 1 {:profile-id (:id profile)
+                                        :project-id (:default-project-id profile)})
+        file-id     (:id file)
+
+        kept-id     (create-version profile file-id "kept")
+        deleted-id  (create-version profile file-id "deleted")
+        expiring-id (:id (fsnap/create! th/*system* (bfc/get-file th/*system* file-id)
+                                        {:profile-id (:id profile)
+                                         :created-by "system"
+                                         :deleted-at (ct/in-future {:days 2})}))
+        revision-id (insert-revision file-id (ct/in-future {:hours 1}))
+
+        out         (th/command! {::th/type :delete-file-snapshot
+                                  ::rpc/profile-id (:id profile)
+                                  :file-id file-id
+                                  :id deleted-id})
+        _           (t/is (nil? (:error out)))
+        _           (th/run-pending-jobs)
+
+        change-at   (fn [id] (get-deleted-at :file-change {:file-id file-id :id id}))
+        data-at     (fn [id] (get-deleted-at :file-data {:file-id file-id :id id}))
+
+        deleted-at  (change-at deleted-id)
+        expiring-at (change-at expiring-id)
+        revision-at (change-at revision-id)]
+
+    (t/is (some? deleted-at))
+    (t/is (some? expiring-at))
+    (t/is (some? revision-at))
+
+    (trash-file profile file-id)
+    (restore-trashed-file profile file-id)
+
+    (t/testing "a version without a date has none"
+      (t/is (nil? (change-at kept-id)))
+      (t/is (nil? (data-at kept-id))))
+
+    (t/testing "a version the user deleted keeps its date"
+      (t/is (= deleted-at (change-at deleted-id)))
+      (t/is (= deleted-at (data-at deleted-id))))
+
+    (t/testing "a system snapshot keeps its expiry"
+      (t/is (= expiring-at (change-at expiring-id)))
+      (t/is (= expiring-at (data-at expiring-id))))
+
+    (t/testing "a revision keeps its one-hour expiry"
+      (t/is (= revision-at (change-at revision-id))))
+
+    (t/testing "the history still hides the version the user deleted"
+      (let [out (th/command! {::th/type :get-file-snapshots
+                              ::rpc/profile-id (:id profile)
+                              :file-id file-id})
+            ids (into #{} (map :id) (:result out))]
+        (t/is (nil? (:error out)))
+        (t/is (contains? ids kept-id))
+        (t/is (not (contains? ids deleted-id)))))))
+
+(t/deftest restoring-a-file-clears-the-dates-the-trash-wrote
+  ;; The clock is not pinned on purpose: the deletion date then carries
+  ;; microseconds, and it reaches the rows through the params of the job.
+  (let [profile     (th/create-profile* 1 {:is-active true})
+        file        (th/create-file* 1 {:profile-id (:id profile)
+                                        :project-id (:default-project-id profile)})
+        file-id     (:id file)
+        version-id  (create-version profile file-id "a version")
+        revision-id (insert-revision file-id nil)
+        change-at   (fn [id] (get-deleted-at :file-change {:file-id file-id :id id}))]
+
+    (trash-file profile file-id)
+
+    (t/testing "the trash dates every row without a date with the date of the file"
+      (let [file-at (get-deleted-at :file {:id file-id})]
+        (t/is (some? file-at))
+        (t/is (= file-at (change-at version-id)))
+        (t/is (= file-at (change-at revision-id)))
+        (t/is (= file-at (get-deleted-at :file-data {:file-id file-id :id file-id})))))
+
+    (restore-trashed-file profile file-id)
+
+    (t/testing "the restore clears them, labelled or not"
+      (t/is (nil? (get-deleted-at :file {:id file-id})))
+      (t/is (nil? (change-at version-id)))
+      (t/is (nil? (change-at revision-id)))
+      (t/is (nil? (get-deleted-at :file-data {:file-id file-id :id file-id}))))))
+
+(t/deftest restoring-a-file-keeps-the-marks-of-file-gc
+  (let [profile   (th/create-profile* 1 {:is-active true})
+        file      (th/create-file* 1 {:profile-id (:id profile)
+                                      :project-id (:default-project-id profile)})
+        file-id   (:id file)
+        marked-at (ct/inst "2026-10-01T00:00:00Z")
+
+        media-1   (:id (th/create-file-media-object*
+                        {:file-id file-id
+                         :media-id (put-storage-object "file-media-object")}))
+        media-2   (:id (th/create-file-media-object*
+                        {:file-id file-id
+                         :media-id (put-storage-object "file-media-object")}))
+        fragment-1 (uuid/next)
+        fragment-2 (uuid/next)]
+
+    ;; Of each pair, the first row carries the mark file-gc leaves on a row
+    ;; the file no longer uses, and the second row is in use.
+    (th/db-update! :file-media-object {:deleted-at marked-at} {:id media-1})
+
+    (th/db-insert! :file-thumbnail
+                   {:file-id file-id :revn 1 :deleted-at marked-at
+                    :media-id (put-storage-object "file-thumbnail")})
+    (th/db-insert! :file-thumbnail
+                   {:file-id file-id :revn 2
+                    :media-id (put-storage-object "file-thumbnail")})
+
+    (th/db-insert! :file-tagged-object-thumbnail
+                   {:file-id file-id :object-id "object-1" :tag "frame" :deleted-at marked-at
+                    :media-id (put-storage-object "file-object-thumbnail")})
+    (th/db-insert! :file-tagged-object-thumbnail
+                   {:file-id file-id :object-id "object-2" :tag "frame"
+                    :media-id (put-storage-object "file-object-thumbnail")})
+
+    (th/db-insert! :file-data
+                   {:file-id file-id :id fragment-1 :type "fragment" :deleted-at marked-at
+                    :data (blob/encode {})})
+    (th/db-insert! :file-data
+                   {:file-id file-id :id fragment-2 :type "fragment"
+                    :data (blob/encode {})})
+
+    (trash-file profile file-id)
+    (restore-trashed-file profile file-id)
+
+    (t/testing "media objects"
+      (t/is (= marked-at (get-deleted-at :file-media-object {:id media-1})))
+      (t/is (nil? (get-deleted-at :file-media-object {:id media-2}))))
+
+    (t/testing "file thumbnails"
+      (t/is (= marked-at (get-deleted-at :file-thumbnail {:file-id file-id :revn 1})))
+      (t/is (nil? (get-deleted-at :file-thumbnail {:file-id file-id :revn 2}))))
+
+    (t/testing "object thumbnails"
+      (t/is (= marked-at (get-deleted-at :file-tagged-object-thumbnail
+                                         {:file-id file-id :object-id "object-1"})))
+      (t/is (nil? (get-deleted-at :file-tagged-object-thumbnail
+                                  {:file-id file-id :object-id "object-2"}))))
+
+    (t/testing "data fragments"
+      (t/is (= marked-at (get-deleted-at :file-data {:file-id file-id :id fragment-1})))
+      (t/is (nil? (get-deleted-at :file-data {:file-id file-id :id fragment-2}))))))
+
+(t/deftest restoring-a-file-trashed-before-its-project
+  (let [profile    (th/create-profile* 1 {:is-active true})
+        project    (th/create-project* 1 {:profile-id (:id profile)
+                                          :team-id (:default-team-id profile)})
+        file       (th/create-file* 1 {:profile-id (:id profile)
+                                       :project-id (:id project)})
+        file-id    (:id file)
+        version-id (create-version profile file-id "a version")
+        version-at (fn [] (get-deleted-at :file-change {:file-id file-id :id version-id}))
+        data-at    (fn [] (get-deleted-at :file-data {:file-id file-id :id file-id}))]
+
+    (trash-file profile file-id)
+
+    (let [out (th/command! {::th/type :delete-project
+                            ::rpc/profile-id (:id profile)
+                            :id (:id project)})]
+      (t/is (nil? (:error out)))
+      (th/run-pending-jobs))
+
+    (t/testing "the rows of the file follow it to the date of the project"
+      (let [file-at (get-deleted-at :file {:id file-id})]
+        (t/is (= file-at (get-deleted-at :project {:id (:id project)})))
+        (t/is (= file-at (version-at)))
+        (t/is (= file-at (data-at)))))
+
+    (restore-trashed-file profile file-id)
+
+    (t/testing "and they come back with it"
+      (t/is (nil? (version-at)))
+      (t/is (nil? (data-at))))))
+
+(t/deftest permanently-deleting-a-trashed-file-leaves-no-row-behind
+  ;; The collector cannot delete a file while one of its rows remains, so the
+  ;; rows the trash dated a week ahead have to follow the file to its new date.
+  (let [profile (th/create-profile* 1 {:is-active true})
+        file    (th/create-file* 1 {:profile-id (:id profile)
+                                    :project-id (:default-project-id profile)})
+        file-id (:id file)]
+
+    (create-version profile file-id "a version")
+    (trash-file profile file-id)
+
+    (let [out (th/command! {::th/type :permanently-delete-team-files
+                            ::rpc/profile-id (:id profile)
+                            :team-id (:default-team-id profile)
+                            :ids #{file-id}})]
+      (t/is (nil? (:error out)))
+      (th/consume-sse (:result out)))
+
+    ;; Run the job of the permanent deletion alone: `run-pending-jobs` would
+    ;; run the job of the trash a second time before it.
+    (th/run-task! :delete-object {:object :file
+                                  :deleted-at (get-deleted-at :file {:id file-id})
+                                  :id file-id})
+    (th/run-task! :objects-gc {})
+
+    (t/is (nil? (th/db-get :file {:id file-id} {::db/remove-deleted false})))
+    (t/is (empty? (th/db-query :file-change {:file-id file-id})))
+    (t/is (empty? (th/db-query :file-data {:file-id file-id})))))
 
 (t/deftest get-file-stats-empty-file
   (let [profile (th/create-profile* 1 {:is-active true})
