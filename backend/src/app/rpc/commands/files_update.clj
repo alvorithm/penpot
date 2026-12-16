@@ -473,7 +473,8 @@
                           :created-by "system"
                           :deleted-at snapshot-deleted-at
                           :profile-id profile-id
-                          :session-id session-id})))
+                          :session-id session-id
+                          :skip-existing true})))
 
       (when saved?
         (when repair

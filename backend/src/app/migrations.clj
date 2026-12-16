@@ -629,7 +629,10 @@
     :fn (mg/resource "app/migrations/sql/0822-mod-file-branch-review-add-applied.sql")}
 
    {:name "0823-mod-file-branch-reviewer-add-removed-at"
-    :fn (mg/resource "app/migrations/sql/0823-mod-file-branch-reviewer-add-removed-at.sql")}])
+    :fn (mg/resource "app/migrations/sql/0823-mod-file-branch-reviewer-add-removed-at.sql")}
+
+   {:name "0824-ensure-file-change-kind-and-revision-uniqueness"
+    :fn (mg/resource "app/migrations/sql/0824-ensure-file-change-kind-and-revision-uniqueness.sql")}])
 
 (defn apply-migrations!
   [pool name migrations]
