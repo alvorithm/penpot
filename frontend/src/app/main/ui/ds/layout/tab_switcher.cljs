@@ -68,7 +68,8 @@
         (let [icon       (get element :icon)
               label      (get element :label)
               aria-label (get element :aria-label)
-              id         (get element :id)]
+              id         (get element :id)
+              data-tour  (get element :data-tour)]
 
           [:> tab* {:icon       icon
                     :key        id
@@ -77,6 +78,7 @@
                     :selected   (= id selected)
                     :on-click   on-click
                     :ref        ref
+                    :data-tour  data-tour
                     :id         id}]))]
 
      (when (= button-position "end")
@@ -87,7 +89,8 @@
    [:icon {:optional true}
     [:and :string [:fn #(contains? icon-list %)]]]
    [:label {:optional true} :string]
-   [:aria-label {:optional true} :string]])
+   [:aria-label {:optional true} :string]
+   [:data-tour {:optional true} :string]])
 
 (def ^:private schema:tab
   [:and

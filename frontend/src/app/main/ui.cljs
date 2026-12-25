@@ -27,6 +27,7 @@
    [app.main.ui.onboarding.team-choice :refer [onboarding-team-modal*]]
    [app.main.ui.releases :refer [release-notes-modal]]
    [app.main.ui.static :as static]
+   [app.main.ui.tours]
    [app.util.dom :as dom]
    [app.util.modules :as mod]
    [app.util.theme :as theme]

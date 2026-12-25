@@ -1801,6 +1801,28 @@
           props (profile/decode-row saved)]
       (t/is (= {:big 20 :small 0.5} (get-in props [:props :nudge]))))))
 
+(t/deftest update-profile-props-stores-completed-tours
+  (let [profile (th/create-profile* 1 {:props {:renderer :svg}})
+        update  (fn [tours]
+                  (th/command! {::th/type :update-profile-props
+                                ::rpc/profile-id (:id profile)
+                                :props {:completed-tours tours}}))
+        stored  (fn []
+                  (-> (th/command! {::th/type :get-profile
+                                    ::rpc/profile-id (:id profile)})
+                      (get-in [:result :props])))]
+
+    ;; Transit clients send a set of keywords
+    (t/is (nil? (:error (update #{:stroke-per-side}))))
+    (t/is (= #{:stroke-per-side} (:completed-tours (stored))))
+
+    ;; JSON clients send an array of strings
+    (t/is (nil? (:error (update ["stroke-per-side" "design-tokens"]))))
+    (t/is (= #{:stroke-per-side :design-tokens} (:completed-tours (stored))))
+
+    ;; Other props survive the update
+    (t/is (= :svg (:renderer (stored))))))
+
 (t/deftest update-profile-props-rejects-invalid-nudge
   ;; The nudge map only accepts :big/:small numbers
   (let [profile (th/create-profile* 1)

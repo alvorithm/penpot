@@ -1,0 +1,56 @@
+;; This Source Code Form is subject to the terms of the Mozilla Public
+;; License, v. 2.0. If a copy of the MPL was not distributed with this
+;; file, You can obtain one at http://mozilla.org/MPL/2.0/.
+;;
+;; Copyright (c) KALEIDOS SUBSIDIARY SL
+
+(ns app.main.data.workspace.tours.world
+  "What a guided tour can see of the workspace: the map its predicates
+  read, and total helpers over it."
+  (:require
+   [app.common.data :as d]
+   [app.common.data.macros :as dm]
+   [app.common.types.stroke :as cts]
+   [app.main.data.helpers :as dsh]))
+
+(defn get-world
+  "The parts of `state` a tour looks at. The objects are those of the
+  tour's own page, so its ticks survive a visit to another page."
+  [state]
+  (let [tour    (:tour state)
+        local   (:workspace-local state)
+        file-id (or (:file-id tour) (:current-file-id state))
+        page-id (or (:page-id tour) (:current-page-id state))]
+    {:tour          tour
+     :roles         (:roles tour)
+     :objects       (dsh/lookup-page-objects state file-id page-id)
+     :selected      (:selected local)
+     :layout        (:workspace-layout state)
+     :local         local
+     :tokens-lib    (dsh/lookup-tokens-lib state)
+     :tokens-status (dsh/lookup-tokens-status state)}))
+
+(defn get-shape
+  "The shape that plays `role`, or nil when it is gone."
+  [world role]
+  (when-let [id (dm/get-in world [:roles role])]
+    (get (:objects world) id)))
+
+(defn selected?
+  "True when the shape that plays `role` is the one selected shape."
+  [world role]
+  (let [id       (dm/get-in world [:roles role])
+        selected (:selected world)]
+    (and (some? id)
+         (= 1 (count selected))
+         (contains? selected id))))
+
+(defn side-widths
+  "The width of each side of the first visible stroke, zeros without one."
+  [shape]
+  (let [stroke (d/seek (complement :hidden) (:strokes shape))
+        width  (fn [attr] (d/nilv (cts/side-width stroke attr) 0))]
+    {:top    (width :stroke-width-top)
+     :right  (width :stroke-width-right)
+     :bottom (width :stroke-width-bottom)
+     :left   (width :stroke-width-left)}))

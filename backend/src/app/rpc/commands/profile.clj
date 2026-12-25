@@ -75,6 +75,7 @@
     [::sm/text {:max 100}]]
    [:notifications {:optional true} schema:props-notifications]
    [:workspace-visited {:optional true} ::sm/boolean]
+   [:completed-tours {:optional true} [:set {:max 100} :keyword]]
    [:custom-shortcuts {:optional true}
     [:map-of {:gen/max 10} :keyword [:map-of :keyword :string]]]
    [:nudge {:optional true} schema:nudge]])

@@ -41,6 +41,10 @@
    [frontend-tests.data.store-test]
    [frontend-tests.data.svg-upload-test]
    [frontend-tests.data.team-test]
+   [frontend-tests.data.tour-camera-test]
+   [frontend-tests.data.tour-design-tokens-test]
+   [frontend-tests.data.tour-stroke-per-side-test]
+   [frontend-tests.data.tours-test]
    [frontend-tests.data.uploads-test]
    [frontend-tests.data.viewer-test]
    [frontend-tests.data.workspace-align-test]
@@ -309,6 +313,7 @@
    [frontend-tests.ui.text-attrs-multiple-test]
    [frontend-tests.ui.text-editor-v3-input-test]
    [frontend-tests.ui.text-styles-test]
+   [frontend-tests.ui.tour-anchor-test]
    [frontend-tests.ui.truncated-text-test]
    [frontend-tests.ui.viewport-texts-html-test]
    [frontend-tests.ui.viewport-top-bar-test]
@@ -406,6 +411,10 @@
    'frontend-tests.worker.trim-test
    'frontend-tests.data.svg-upload-test
    'frontend-tests.data.team-test
+   'frontend-tests.data.tour-camera-test
+   'frontend-tests.data.tour-design-tokens-test
+   'frontend-tests.data.tour-stroke-per-side-test
+   'frontend-tests.data.tours-test
    'frontend-tests.data.uploads-test
    'frontend-tests.data.viewer-test
    'frontend-tests.data.workspace-align-test
@@ -674,6 +683,7 @@
    'frontend-tests.ui.text-attrs-multiple-test
    'frontend-tests.ui.text-editor-v3-input-test
    'frontend-tests.ui.text-styles-test
+   'frontend-tests.ui.tour-anchor-test
    'frontend-tests.ui.truncated-text-test
    'frontend-tests.ui.viewport-texts-html-test
    'frontend-tests.ui.viewport-top-bar-test

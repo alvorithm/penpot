@@ -8,6 +8,7 @@
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.data.macros :as dm]
+   [app.config :as cf]
    [app.main.data.common :as dcm]
    [app.main.data.helpers :as dsh]
    [app.main.data.persistence :as dps]
@@ -44,6 +45,7 @@
    [app.main.ui.workspace.tokens.remapping-modal]
    [app.main.ui.workspace.tokens.settings]
    [app.main.ui.workspace.tokens.themes.create-modal]
+   [app.main.ui.workspace.tours :as tours]
    [app.main.ui.workspace.version-controls :refer [version-controls*]]
    [app.main.ui.workspace.viewport :refer [viewport*]]
    [app.main.ui.workspace.webgl-unavailable-modal]
@@ -288,6 +290,9 @@
               :file file
               :wglobal wglobal
               :layout layout}])
+          (when (and file-loaded? page-id (contains? cf/flags :guided-tours))
+            [:> tours/tour* {:key (dm/str "tour-" file-id)
+                             :file-id file-id}])
           (when (or (not (and file-loaded? page-id))
                     ;; in wasm renderer, extend the pixel loader until the first frame is rendered
                     ;; but do not apply it when switching pages

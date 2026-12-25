@@ -1,0 +1,525 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS SUBSIDIARY SL
+
+@use "ds/_borders.scss" as *;
+@use "ds/_sizes.scss" as *;
+@use "ds/_utils.scss" as *;
+@use "ds/typography.scss" as t;
+
+// Every piece shares one level: above the panels, below modals and
+// dropdowns. Inside it, the document order puts the card on top.
+
+// MARKER
+
+.marker-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: var(--z-index-guides);
+  transition: opacity 0.3s ease-out;
+}
+
+.marker-layer-complete {
+  opacity: 0;
+}
+
+// The anchor lives in a modal: the marker takes no pointer events, so it can
+// stand over the modal without blocking it
+.marker-layer-over-modal {
+  z-index: var(--z-index-dropdown);
+}
+
+.spotlight {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-radius: $br-8;
+  box-shadow: 0 0 0 200vmax var(--color-overlay-default);
+  opacity: 0;
+  animation: tour-spotlight 1.7s ease-in-out both;
+}
+
+@keyframes tour-spotlight {
+  0% {
+    opacity: 0;
+  }
+
+  15%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.ring {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border: $b-2 solid var(--color-accent-primary);
+  border-radius: $br-8;
+
+  // The glow breathes through its opacity alone, which needs no repaint
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * $b-2);
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 px2rem(4) var(--color-accent-select),
+      0 0 px2rem(18) px2rem(2) var(--color-accent-overlay);
+    animation: tour-breathe 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes tour-breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.connector {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  animation: tour-connector 0.2s ease-out 0.16s both;
+}
+
+@keyframes tour-connector {
+  from {
+    opacity: 0;
+  }
+}
+
+// The canvas can have any colour: a dark edge in the dark theme, and a light
+// one in the light theme, keep the line legible on it
+.connector-casing {
+  stroke: var(--color-background-primary);
+  stroke-width: px2rem(4);
+}
+
+.connector-line {
+  stroke: var(--color-accent-primary);
+  stroke-width: $b-2;
+  stroke-linecap: round;
+}
+
+.connector-dot {
+  fill: var(--color-accent-primary);
+  stroke: var(--color-background-primary);
+  stroke-width: $b-2;
+}
+
+// CARD
+
+.card {
+  --tour-card-border-color: var(--color-background-quaternary);
+
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: $sz-352;
+  z-index: var(--z-index-guides);
+  color: var(--color-foreground-primary);
+  outline: none;
+
+  // Hidden until it is measured and placed
+  visibility: hidden;
+}
+
+.card-placed {
+  visibility: visible;
+}
+
+.card-complete {
+  --tour-card-border-color: var(--color-accent-primary-muted);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-block-size: calc(100dvh - var(--sp-xxl));
+  border: $b-1 solid var(--tour-card-border-color);
+  border-radius: $br-12;
+  background-color: var(--color-background-primary);
+  box-shadow:
+    var(--el-shadow-dark),
+    0 px2rem(12) px2rem(32) 0 var(--color-shadow-light);
+  transition: border-color 0.4s ease-out;
+  animation: tour-card-enter 0.28s cubic-bezier(0.2, 0, 0, 1) both;
+
+  // Keyboard focus lands on the card, whose own outline is off
+  .card:focus-visible & {
+    outline: $b-2 solid var(--color-accent-primary);
+    outline-offset: $b-2;
+  }
+}
+
+@keyframes tour-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(px2rem(8)) scale(0.98);
+  }
+}
+
+// One pass of light around the border when the step completes
+.sweep {
+  position: absolute;
+  inset: calc(-1 * $b-2);
+  padding: $b-2;
+  border-radius: px2rem(14);
+  pointer-events: none;
+  background-image: linear-gradient(
+    110deg,
+    transparent 35%,
+    var(--color-accent-primary) 45%,
+    var(--color-accent-quaternary) 52%,
+    var(--color-accent-tertiary) 58%,
+    transparent 68%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  mask:
+    linear-gradient(var(--color-static-black) 0 0) content-box exclude,
+    linear-gradient(var(--color-static-black) 0 0);
+  animation: tour-sweep 1.3s ease-in-out both;
+}
+
+@keyframes tour-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-s);
+  padding-block: var(--sp-s) var(--sp-xs);
+  padding-inline: var(--sp-l) var(--sp-s);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.eyebrow {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-accent-primary);
+}
+
+.counter {
+  flex-shrink: 0;
+  color: var(--color-foreground-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sp-xs);
+  padding-inline: var(--sp-l);
+}
+
+.segment {
+  flex: 1;
+  block-size: px2rem(3);
+  border-radius: $br-4;
+  background-color: var(--color-background-quaternary);
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background-color: var(--color-accent-primary);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.45s cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.segment-current::after {
+  transform: scaleX(0.5);
+}
+
+.segment-done::after {
+  transform: scaleX(1);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-m);
+  min-block-size: 0;
+  padding: var(--sp-l);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+  animation: tour-step-enter 0.3s ease-out both;
+}
+
+@keyframes tour-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(px2rem(6));
+  }
+}
+
+.title {
+  margin: 0;
+  color: var(--color-foreground-primary);
+}
+
+.text {
+  margin: 0;
+  color: var(--color-foreground-secondary);
+  white-space: pre-line;
+}
+
+// The name of a control
+.control {
+  padding: px2rem(1) var(--sp-xs);
+  border-radius: $br-4;
+  background-color: var(--color-background-quaternary);
+  color: var(--color-foreground-primary);
+  font-weight: 500;
+  box-decoration-break: clone;
+}
+
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+  margin: 0;
+  padding: var(--sp-m);
+  border-radius: $br-8;
+  background-color: var(--color-background-tertiary);
+  list-style: none;
+}
+
+.task {
+  @include t.use-typography("body-medium");
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sp-s);
+  color: var(--color-foreground-primary);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  inline-size: px2rem(18);
+  block-size: px2rem(18);
+  border: $b-2 solid var(--color-foreground-secondary);
+  border-radius: $br-circle;
+  color: var(--color-background-primary);
+  transition:
+    background-color 0.2s ease-out,
+    border-color 0.2s ease-out;
+}
+
+.tick-done {
+  border-color: var(--color-accent-primary);
+  background-color: var(--color-accent-primary);
+  animation: tour-tick 0.42s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes tour-tick {
+  0% {
+    transform: scale(0.6);
+  }
+
+  55% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-xs);
+}
+
+// Lines the ghost button up with the text above it
+.hint-button {
+  margin-inline-start: calc(-1 * var(--sp-m));
+}
+
+.hint-text {
+  margin: 0;
+  padding-inline-start: var(--sp-m);
+  border-inline-start: $b-2 solid var(--color-accent-primary-muted);
+  color: var(--color-foreground-secondary);
+  animation: tour-step-enter 0.2s ease-out both;
+}
+
+.praise {
+  margin: 0;
+  color: var(--color-accent-primary);
+  animation: tour-step-enter 0.3s ease-out both;
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-s);
+  padding: 0 var(--sp-l) var(--sp-l);
+}
+
+.footer-forward {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-s);
+  margin-inline-start: auto;
+}
+
+.leave-notice {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-foreground-primary);
+}
+
+// FINISHED CARD
+
+.finished-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+  padding: 0 var(--sp-l) var(--sp-l);
+}
+
+.finished-action {
+  justify-content: center;
+  inline-size: 100%;
+}
+
+.confetti {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  inline-size: px2rem(7);
+  block-size: px2rem(11);
+  border-radius: $b-2;
+  background-color: var(--color-accent-primary);
+  opacity: 0;
+  animation: tour-confetti 2s cubic-bezier(0.15, 0.7, 0.4, 1) var(--confetti-delay) both;
+
+  &:nth-child(5n + 1) {
+    background-color: var(--color-accent-quaternary);
+  }
+
+  &:nth-child(5n + 2) {
+    background-color: var(--color-accent-secondary);
+  }
+
+  &:nth-child(5n + 3) {
+    background-color: var(--color-accent-warning);
+  }
+
+  &:nth-child(5n + 4) {
+    background-color: var(--color-accent-info);
+  }
+
+  &:nth-child(3n) {
+    inline-size: px2rem(8);
+    block-size: px2rem(8);
+    border-radius: $br-circle;
+  }
+}
+
+@keyframes tour-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+
+  45% {
+    opacity: 1;
+    transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-turn)) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--confetti-x), calc(var(--confetti-y) + #{$sz-252}))
+      rotate(calc(2 * var(--confetti-turn))) scale(0.9);
+  }
+}
+
+.announcer,
+.task-state {
+  position: absolute;
+  inline-size: $sz-1;
+  block-size: $sz-1;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring::after,
+  .connector,
+  .panel,
+  .step,
+  .tick-done,
+  .hint-text,
+  .praise {
+    animation: none;
+  }
+
+  .segment::after,
+  .tick {
+    transition: none;
+  }
+
+  .sweep,
+  .confetti {
+    display: none;
+  }
+}

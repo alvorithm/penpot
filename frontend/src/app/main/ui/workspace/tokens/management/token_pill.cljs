@@ -333,6 +333,7 @@
                        :token-pill-invalid-applied-viewer (and is-viewer?
                                                                is-applied))
                :id (str "token-pill-" (:id token))
+               :data-tour (dm/str "token-" name)
                :type "button"
                :on-focus on-hover
 

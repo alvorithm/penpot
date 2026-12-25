@@ -413,6 +413,12 @@
                                   ::ev/origin "menu:in-app"}))
              (dom/open-new-window url))))
 
+        show-guided-tours
+        (mf/use-fn
+         #(st/emit! (ev/event {::ev/name "explore-guided-tours-click"
+                               ::ev/origin "menu:in-app"})
+                    (modal/show {:type :tours})))
+
         handle-feedback-click
         (mf/use-fn #(on-click :settings-feedback %))]
 
@@ -433,6 +439,11 @@
                               :on-click handle-click-url
                               :data-eventname "explore-learning-center-click"}
       (tr "labels.learning-center")]
+
+     (when (contains? cf/flags :guided-tours)
+       [:> dropdown-menu-item* {:class (stl/css :submenu-item)
+                                :on-click show-guided-tours}
+        (tr "labels.guided-tours")])
 
      [:> dropdown-menu-item* {:class (stl/css :submenu-item)
                               :data-url "https://penpot.app/penpothub"

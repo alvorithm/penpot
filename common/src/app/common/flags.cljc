@@ -203,6 +203,8 @@
     :available-viewer-wasm
     :stroke-path
     :stroke-per-side
+    ;; Offers guided tours that run in a practice file.
+    :guided-tours
     ;; Enables bullet lists in the v3 (WASM) text editor.
     :text-editor-wasm-v1-lists
 
@@ -270,6 +272,7 @@
    :enable-background-blur
    :enable-stroke-path
    :enable-stroke-per-side
+   :enable-guided-tours
    :enable-token-combobox
    :enable-custom-shortcuts
    :enable-token-lib-sync

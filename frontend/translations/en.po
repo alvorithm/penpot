@@ -3333,6 +3333,10 @@ msgstr "Graphic design"
 msgid "labels.grid-layout"
 msgstr "Grid layout"
 
+#: src/app/main/ui/dashboard/sidebar.cljs:446, src/app/main/ui/tours.cljs:160, src/app/main/ui/workspace/main_menu.cljs:192
+msgid "labels.guided-tours"
+msgstr "Guided tours"
+
 #: src/app/main/ui/dashboard/sidebar.cljs:429, src/app/main/ui/workspace/main_menu.cljs:159, src/app/main/ui/workspace/sidebar/options/menus/layout_container.cljs:1367, src/app/main/ui/workspace/sidebar/options/menus/layout_container.cljs:1395, src/app/main/ui/workspace/sidebar/options/menus/layout_container.cljs:1584
 msgid "labels.help-center"
 msgstr "Help Center"
@@ -6467,6 +6471,534 @@ msgstr "%s - Penpot"
 #: src/app/main/ui/ds/controls/utilities/token_field.cljs:120, src/app/main/ui/workspace/sidebar/options/menus/token_typography_row.cljs:83, src/app/main/ui/workspace/sidebar/options/rows/color_row.cljs:172
 msgid "token-actions.detach-token"
 msgstr "Detach token"
+
+#: src/app/main/ui/workspace/tours.cljs:372
+msgid "tours.card.announce-complete"
+msgstr "Step complete. %s"
+
+#: src/app/main/ui/workspace/tours.cljs:374
+msgid "tours.card.announce-step"
+msgstr "Step %s of %s: %s."
+
+#: src/app/main/ui/workspace/tours.cljs:367
+msgid "tours.card.announce-task"
+msgstr "Done: %s."
+
+#: src/app/main/ui/workspace/tours.cljs:203
+msgid "tours.card.back"
+msgstr "Back"
+
+#: src/app/main/ui/workspace/tours.cljs:129
+msgid "tours.card.close"
+msgstr "Leave the tour"
+
+#: src/app/main/ui/workspace/tours.cljs:348
+msgid "tours.card.delete-file"
+msgstr "Delete the practice file"
+
+#: src/app/main/ui/workspace/tours.cljs:216
+msgid "tours.card.finish"
+msgstr "Finish"
+
+#: src/app/main/ui/workspace/tours.cljs:559
+msgid "tours.card.finished"
+msgstr "Tour complete"
+
+#: src/app/main/ui/workspace/tours.cljs:174
+msgid "tours.card.hint"
+msgstr "Hint"
+
+#: src/app/main/ui/workspace/tours.cljs:344
+msgid "tours.card.keep-file"
+msgstr "Keep the file"
+
+#: src/app/main/ui/workspace/tours.cljs:190
+msgid "tours.card.leave"
+msgstr "Leave"
+
+#: src/app/main/ui/workspace/tours.cljs:187
+msgid "tours.card.leave-notice"
+msgstr "The practice file stays in your Drafts."
+
+#: src/app/main/ui/workspace/tours.cljs:218
+msgid "tours.card.next"
+msgstr "Next"
+
+#: src/app/main/ui/workspace/tours.cljs:340
+msgid "tours.card.next-tour"
+msgstr "Next tour: %s"
+
+#: src/app/main/ui/workspace/tours.cljs:47
+msgid "tours.card.praise-1"
+msgstr "Nicely done!"
+
+#: src/app/main/ui/workspace/tours.cljs:48
+msgid "tours.card.praise-2"
+msgstr "That's it!"
+
+#: src/app/main/ui/workspace/tours.cljs:49
+msgid "tours.card.praise-3"
+msgstr "You've got it!"
+
+#: src/app/main/ui/workspace/tours.cljs:273
+msgid "tours.card.preparing"
+msgstr "Setting up your practice file"
+
+#: src/app/main/ui/workspace/tours.cljs:212
+msgid "tours.card.show-solution"
+msgstr "Show me"
+
+#: src/app/main/ui/workspace/tours.cljs:217
+msgid "tours.card.skip"
+msgstr "Skip"
+
+#: src/app/main/ui/workspace/tours.cljs:192
+msgid "tours.card.stay"
+msgstr "Stay"
+
+#: src/app/main/ui/workspace/tours.cljs:561
+msgid "tours.card.step"
+msgstr "Step %s of %s"
+
+#: src/app/main/ui/workspace/tours.cljs:161
+msgid "tours.card.task-done"
+msgstr "(done)"
+
+#: src/app/main/ui/workspace/tours.cljs:208
+msgid "tours.card.undo-solution"
+msgstr "Undo it, I'll try"
+
+#: src/app/main/ui/tours.cljs:112
+msgid "tours.catalogue.completed"
+msgstr "Completed"
+
+#: src/app/main/ui/tours.cljs:164
+msgid "tours.catalogue.intro"
+msgstr ""
+"Each tour runs in a practice file of its own, so nothing in your files "
+"changes."
+
+#: src/app/main/ui/tours.cljs:120
+msgid "tours.catalogue.minutes"
+msgstr "About %s minutes"
+
+#: src/app/main/ui/tours.cljs:138
+msgid "tours.catalogue.needs-webgl"
+msgstr "This tour needs WebGL rendering, which is turned off."
+
+#: src/app/main/ui/tours.cljs:144
+msgid "tours.catalogue.open-settings"
+msgstr "Open settings"
+
+#: src/app/main/ui/tours.cljs:122
+msgid "tours.catalogue.since-version"
+msgstr "Since version %s"
+
+#: src/app/main/ui/tours.cljs:132
+msgid "tours.catalogue.start"
+msgstr "Start"
+
+#: src/app/main/ui/tours.cljs:131
+msgid "tours.catalogue.take-again"
+msgstr "Take it again"
+
+#: src/app/main/ui/tours.cljs:149
+msgid "tours.catalogue.unavailable"
+msgstr "This tour is not available here."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:383
+msgid "tours.design-tokens.apply.body"
+msgstr ""
+"Click the blue header to select it. Then click **accent** in the panel: its "
+"full name is color.accent. The header takes the token's color and remembers "
+"where it came from."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:384
+msgid "tours.design-tokens.apply.hint"
+msgstr ""
+"A token goes to whatever is selected, so select the header first. A second "
+"click on **accent** takes the token off again."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:393
+msgid "tours.design-tokens.apply.task-fill"
+msgstr "Fill it with color.accent"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:389
+msgid "tours.design-tokens.apply.task-select"
+msgstr "Select the header"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:382
+msgid "tours.design-tokens.apply.title"
+msgstr "Give the header a token"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:428
+msgid "tours.design-tokens.challenge.body"
+msgstr ""
+"The button still has hard corners. Give all four the roundness of the token "
+"radius.soft."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:429
+msgid "tours.design-tokens.challenge.hint"
+msgstr ""
+"Select the button, then click **soft**, under **Border Radius** in the Tokens "
+"panel."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:434
+msgid "tours.design-tokens.challenge.task-radius"
+msgstr "Round the button with radius.soft"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:427
+msgid "tours.design-tokens.challenge.title"
+msgstr "Your turn: softer corners"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:414
+msgid "tours.design-tokens.change.body"
+msgstr ""
+"Right-click **accent**, choose **Edit token**, and give it another color. "
+"Save it, and watch the header, the button, and the badge change together."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:415
+msgid "tours.design-tokens.change.hint"
+msgstr ""
+"Type a color in **Value**, such as #0f8a6a, or click the swatch beside it to "
+"pick one. Then click **Save**."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:422
+msgid "tours.design-tokens.change.task-value"
+msgstr "Give color.accent another color"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:413
+msgid "tours.design-tokens.change.title"
+msgstr "Change your mind once"
+
+#: src/app/main/data/tours.cljs:43
+msgid "tours.design-tokens.gloss"
+msgstr ""
+"Name a color once, use it on three shapes, and change them all with one edit."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:370
+msgid "tours.design-tokens.open.body"
+msgstr ""
+"Tokens live beside your layers and assets. This file already has two: a color "
+"and a corner radius. Click the **Tokens** tab to see them."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:371
+msgid "tours.design-tokens.open.hint"
+msgstr ""
+"The tab is at the top of the left sidebar, after **Layers** and **Assets**."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:376
+msgid "tours.design-tokens.open.task-panel"
+msgstr "Open the Tokens panel"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:369
+msgid "tours.design-tokens.open.title"
+msgstr "Open the Tokens panel"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:439
+msgid "tours.design-tokens.recap.body"
+msgstr ""
+"You can now name a color or a radius, apply it, and change it in one place. "
+"Themes switch whole sets of tokens. Since 2.19, tokens can also live in a "
+"shared library."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:140
+msgid "tours.design-tokens.scene.badge"
+msgstr "Badge"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:143
+msgid "tours.design-tokens.scene.badge-label"
+msgstr "Free\nentry"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:130
+msgid "tours.design-tokens.scene.button"
+msgstr "Button"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:134
+msgid "tours.design-tokens.scene.button-label"
+msgstr "Save my place"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:119
+msgid "tours.design-tokens.scene.date"
+msgstr "Saturday 19 June, from 7 pm"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:108
+msgid "tours.design-tokens.scene.header"
+msgstr "Header"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:91
+msgid "tours.design-tokens.scene.invitation"
+msgstr "Invitation"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:80
+msgid "tours.design-tokens.scene.light"
+msgstr "Light"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:123
+msgid "tours.design-tokens.scene.program"
+msgstr "Music, lanterns, and good food"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:115
+msgid "tours.design-tokens.scene.title"
+msgstr "Garden party"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:399
+msgid "tours.design-tokens.spread.body"
+msgstr ""
+"Give the button and the badge the same token. Then all three shapes follow "
+"one decision."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:400
+msgid "tours.design-tokens.spread.hint"
+msgstr ""
+"Click the button, then hold **Shift** and click the badge. With both "
+"selected, click **accent** once."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:408
+msgid "tours.design-tokens.spread.task-badge"
+msgstr "Fill the badge with color.accent"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:405
+msgid "tours.design-tokens.spread.task-button"
+msgstr "Fill the button with color.accent"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:398
+msgid "tours.design-tokens.spread.title"
+msgstr "Use it twice more"
+
+#: src/app/main/data/tours.cljs:42
+msgid "tours.design-tokens.title"
+msgstr "One decision, many places"
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:363
+msgid "tours.design-tokens.welcome.body"
+msgstr ""
+"The header, the button, and the badge share a blue, set three times by hand. "
+"A change of mind means three edits. A design token gives that decision a "
+"name, so you change it once."
+
+#: src/app/main/data/workspace/tours/design_tokens.cljs:362
+msgid "tours.design-tokens.welcome.title"
+msgstr "One color, three places"
+
+#: src/app/main/ui/releases/common.cljs:35
+msgid "tours.release-notes.try"
+msgstr "Try it in a tour"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:367
+msgid "tours.stroke-per-side.accent.body"
+msgstr ""
+"A thick line on one side makes a quotation stand out. Set **Left** to 4 or "
+"more, and the other three sides to 0."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:368
+msgid "tours.stroke-per-side.accent.hint"
+msgstr ""
+"The icon in each field shows its side. Click a field, type the width, and "
+"press Enter."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:376
+msgid "tours.stroke-per-side.accent.task-left"
+msgstr "Left is 4 or more"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:379
+msgid "tours.stroke-per-side.accent.task-others"
+msgstr "Top, right, and bottom are 0"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:366
+msgid "tours.stroke-per-side.accent.title"
+msgstr "Add a left accent"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:406
+msgid "tours.stroke-per-side.challenge.body"
+msgstr ""
+"The present on the right is still closed. Change its stroke until it matches "
+"the model on the left."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:407
+msgid "tours.stroke-per-side.challenge.hint"
+msgstr ""
+"Select the present and open **Stroke per side**. Set **Top** to 0 and keep "
+"the other three sides at 8."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:414
+msgid "tours.stroke-per-side.challenge.task"
+msgstr "The four sides match the model"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:405
+msgid "tours.stroke-per-side.challenge.title"
+msgstr "Open the present"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:386
+msgid "tours.stroke-per-side.divider.body"
+msgstr ""
+"A line under a header sets it apart from the page. This header has a stroke "
+"all the way round. Keep only the bottom side."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:387
+msgid "tours.stroke-per-side.divider.hint"
+msgstr ""
+"Click the header and open **Stroke per side**. Then set **Top**, **Right**, "
+"and **Left** to 0."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:399
+msgid "tours.stroke-per-side.divider.task-bottom"
+msgstr "Only the bottom side has a width"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:395
+msgid "tours.stroke-per-side.divider.task-select"
+msgstr "Select the header"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:385
+msgid "tours.stroke-per-side.divider.title"
+msgstr "Turn it into a divider"
+
+#: src/app/main/data/tours.cljs:37
+msgid "tours.stroke-per-side.gloss"
+msgstr "Give each side of a board or rectangle its own stroke width."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:351
+msgid "tours.stroke-per-side.open.body"
+msgstr ""
+"One width now sets all four sides of the card. To set each side on its own, "
+"click **Stroke per side**."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:352
+msgid "tours.stroke-per-side.open.hint"
+msgstr ""
+"Look for the **Stroke** section in the right sidebar. The button is the last "
+"one on the row with the stroke width."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:360
+msgid "tours.stroke-per-side.open.task"
+msgstr "Open the four widths"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:350
+msgid "tours.stroke-per-side.open.title"
+msgstr "Open the four widths"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:420
+msgid "tours.stroke-per-side.recap.body"
+msgstr ""
+"You can now draw accents, dividers, and open boxes with one stroke. "
+"**Inspect** shows each side as its own CSS border. A design token can also "
+"set the width of a single side."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:154, src/app/main/data/workspace/tours/stroke_per_side.cljs:157
+msgid "tours.stroke-per-side.scene.button"
+msgstr "See the work"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:203
+msgid "tours.stroke-per-side.scene.challenge"
+msgstr "Challenge"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:184, src/app/main/data/workspace/tours/stroke_per_side.cljs:187
+msgid "tours.stroke-per-side.scene.confetti"
+msgstr "Confetti"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:113
+msgid "tours.stroke-per-side.scene.header"
+msgstr "Header"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:147
+msgid "tours.stroke-per-side.scene.headline"
+msgstr "Made slowly,\nmade well"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:150
+msgid "tours.stroke-per-side.scene.intro"
+msgstr "Chairs, lamps, and tables from a small workshop by the sea."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:143
+msgid "tours.stroke-per-side.scene.landscape"
+msgstr "Landscape"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:122
+msgid "tours.stroke-per-side.scene.logo"
+msgstr "Logo"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:132
+msgid "tours.stroke-per-side.scene.menu-contact"
+msgstr "Contact"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:131
+msgid "tours.stroke-per-side.scene.menu-studio"
+msgstr "Studio"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:130
+msgid "tours.stroke-per-side.scene.menu-work"
+msgstr "Work"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:209
+msgid "tours.stroke-per-side.scene.model"
+msgstr "Model"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:139
+msgid "tours.stroke-per-side.scene.page"
+msgstr "Page"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:103
+msgid "tours.stroke-per-side.scene.quote"
+msgstr ""
+"“Have nothing in your houses that you do not know\nto be useful, or believe "
+"to be beautiful.”"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:106
+msgid "tours.stroke-per-side.scene.quote-author"
+msgstr "William Morris, 1880"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:98
+msgid "tours.stroke-per-side.scene.quote-card"
+msgstr "Quote card"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:195
+msgid "tours.stroke-per-side.scene.ribbon"
+msgstr "Ribbon"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:127
+msgid "tours.stroke-per-side.scene.site-name"
+msgstr "Atelier"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:77
+msgid "tours.stroke-per-side.scene.star"
+msgstr "Star"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:214
+msgid "tours.stroke-per-side.scene.yours"
+msgstr "Yours"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:336
+msgid "tours.stroke-per-side.select.body"
+msgstr ""
+"The **Design** tab shows the stroke of the shape you select. Click the card "
+"to see its stroke there."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:337
+msgid "tours.stroke-per-side.select.hint"
+msgstr ""
+"Click anywhere on the white card. You can also click **Quote card** in the "
+"**Layers** panel."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:344
+msgid "tours.stroke-per-side.select.task"
+msgstr "Select the card"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:335
+msgid "tours.stroke-per-side.select.title"
+msgstr "Select the quote card"
+
+#: src/app/main/data/tours.cljs:36
+msgid "tours.stroke-per-side.title"
+msgstr "One stroke, four sides"
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:329
+msgid "tours.stroke-per-side.welcome.body"
+msgstr ""
+"Before Penpot 2.19, a stroke went all the way round a shape or was not there "
+"at all. Now each side has its own width. Try it on three small designs."
+
+#: src/app/main/data/workspace/tours/stroke_per_side.cljs:328
+msgid "tours.stroke-per-side.welcome.title"
+msgstr "Each side, its own width"
 
 #: src/app/main/ui/viewer.cljs:583
 msgid "viewer.empty-state"

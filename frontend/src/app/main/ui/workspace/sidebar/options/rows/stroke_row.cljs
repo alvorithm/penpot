@@ -452,11 +452,13 @@
                           :disabled per-side-disabled
                           :on-click on-per-side-toggle
                           :icon i/stroke-extended
-                          :data-testid "stroke.per-side-toggle"}])]
+                          :data-testid "stroke.per-side-toggle"
+                          :data-tour (when (zero? index) "stroke-per-side-toggle")}])]
 
      (when per-side?
        [:div {:class (stl/css :stroke-sides-options)
-              :data-testid "stroke.per-side-options"}
+              :data-testid "stroke.per-side-options"
+              :data-tour (when (zero? index) "stroke-per-side-options")}
         [:> numeric-input-wrapper* {:on-change on-width-top-change
                                     :on-detach on-detach-token-width-top
                                     :icon i/stroke-top

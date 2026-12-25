@@ -1,0 +1,143 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS SUBSIDIARY SL
+
+@use "ds/_borders.scss" as *;
+@use "ds/_sizes.scss" as *;
+
+.intro {
+  margin: 0;
+  color: var(--color-foreground-secondary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, $sz-252), 1fr));
+  gap: var(--sp-xxl);
+  margin: 0;
+  margin-block-start: var(--sp-xxl);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: $b-1 solid var(--color-background-quaternary);
+  border-radius: $br-12;
+  background-color: var(--color-background-tertiary);
+}
+
+.card-art {
+  background-color: var(--color-background-quaternary);
+}
+
+.illustration {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-s);
+  padding: var(--sp-xl);
+  padding-block-end: 0;
+}
+
+.card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-xs) var(--sp-s);
+}
+
+.card-title {
+  margin: 0;
+  color: var(--color-foreground-primary);
+}
+
+.completed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  padding-inline: var(--sp-xs) var(--sp-s);
+  border-radius: $br-8;
+  background-color: var(--color-background-success);
+  color: var(--color-foreground-primary);
+}
+
+.completed-icon {
+  color: var(--color-accent-success);
+}
+
+.card-gloss {
+  margin: 0;
+  color: var(--color-foreground-secondary);
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs) var(--sp-l);
+  margin-block-start: auto;
+  padding-block-start: var(--sp-s);
+  color: var(--color-foreground-secondary);
+}
+
+.card-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-m);
+  padding: var(--sp-xl);
+}
+
+.card-notice {
+  margin: 0;
+  color: var(--color-foreground-primary);
+}
+
+.art-surface {
+  fill: var(--color-background-primary);
+}
+
+.art-side {
+  fill: var(--color-accent-primary);
+}
+
+.art-detail {
+  fill: var(--color-foreground-secondary);
+}
+
+.art-detail-soft {
+  fill: var(--color-foreground-secondary);
+  opacity: 0.4;
+}
+
+.art-link {
+  fill: none;
+  stroke: var(--color-token-accent);
+  stroke-width: $b-2;
+  stroke-linecap: round;
+}
+
+.art-pill {
+  fill: var(--color-token-background);
+  stroke: var(--color-token-accent);
+  stroke-width: $b-2;
+}
+
+.art-pill-label {
+  fill: var(--color-token-foreground);
+}
+
+.art-token {
+  fill: var(--color-token-accent);
+}

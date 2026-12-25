@@ -143,10 +143,12 @@
             :navigate navigate
             :total 4}]
 
-          [:> button* {:class (stl/css :next-btn)
-                       :on-click next
-                       :variant "primary"}
-           "Continue"]]]]]]
+          [:div {:class (stl/css :actions)}
+           [:> c/try-tour* {:tour-id :design-tokens
+                            :on-start finish}]
+           [:> button* {:on-click next
+                        :variant "primary"}
+            "Continue"]]]]]]]
 
      3
      [:div {:class (stl/css-case :modal-overlay true)}

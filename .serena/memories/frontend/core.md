@@ -16,6 +16,7 @@ Start at `app.main.ui` for Rumext components, `app.main.data` for Potok events, 
 - Save queue, rejected edits, retries, and recovery: `mem:frontend/workspace-persistence`.
 - Modifier previews, transform commits, and WASM bridge: `mem:frontend/workspace-transforms`.
 - Design token model, workspace application and propagation: `mem:common/tokens`.
+- Guided tours, their exercises and how to add one: `mem:frontend/guided-tours`.
 
 ## App shell
 

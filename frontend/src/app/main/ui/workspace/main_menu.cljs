@@ -89,6 +89,12 @@
                                 ::ev/origin "workspace:menu"}))
            (dom/open-new-window "https://www.youtube.com/c/Penpot")))
 
+        show-guided-tours
+        (mf/use-fn
+         #(st/emit! (ev/event {::ev/name "explore-guided-tours-click"
+                               ::ev/origin "workspace:menu"})
+                    (modal/show {:type :tours})))
+
         nav-to-templates
         (mf/use-fn
          (fn []
@@ -175,6 +181,15 @@
                               :id          "file-menu-youtube"}
       [:span {:class (stl/css :item-name)}
        (tr "labels.tutorials")]]
+
+     ;; No `:on-key-down`: the dropdown turns Enter into a click, and a
+     ;; second handler would open the modal twice.
+     (when (contains? cf/flags :guided-tours)
+       [:> dropdown-menu-item* {:class (stl/css :base-menu-item :submenu-item)
+                                :on-click show-guided-tours
+                                :id       "file-menu-guided-tours"}
+        [:span {:class (stl/css :item-name)}
+         (tr "labels.guided-tours")]])
 
      [:> dropdown-menu-item* {:class (stl/css :base-menu-item :submenu-item)
                               :on-click    show-release-notes

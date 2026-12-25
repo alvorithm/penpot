@@ -5,3 +5,10 @@
 // Copyright (c) KALEIDOS SUBSIDIARY SL
 
 @use "base";
+
+.actions {
+  display: flex;
+  gap: var(--sp-s);
+  grid-area: button;
+  justify-self: flex-end;
+}
